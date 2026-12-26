@@ -10,6 +10,7 @@ This document describes the intended MVP. Items marked as planned are not implem
 - Saaras v4 REST transcription for short recordings.
 - Language auto-detection or supported language selection.
 - Original-language transcript display.
+- Sarvam 105B Catch-Up Card extraction with transcript evidence, confidence labels, and uncertainty notes.
 
 ## Remaining MVP acceptance checklist
 
