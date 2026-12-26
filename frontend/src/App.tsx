@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import FamilyMemoryVault from "./FamilyMemoryVault";
 import { AudioLines, Heart, Languages, Mic, UploadCloud, Waves } from "lucide-react";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000";
@@ -340,6 +341,11 @@ export default function App() {
             <p className="catchup-disclaimer">AI-generated from the transcript. Check the details with your family before relying on or sharing them.</p>
           </section>
         )}
+        <FamilyMemoryVault
+          suggestions={catchUpCard?.updates ?? []}
+          languageCode={transcript?.language_code ?? language ?? null}
+          sourceUploadId={uploadId}
+        />
         <section className="talkback-panel" aria-labelledby="talkback-title">
           <p className="eyebrow">TALK BACK · MAYURA + BULBUL</p>
           <h3 id="talkback-title">Send a little love back</h3>
