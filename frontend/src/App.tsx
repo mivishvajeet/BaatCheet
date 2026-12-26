@@ -385,6 +385,7 @@ export default function App() {
                 </div>
                 <span className="language-pill">{targetLanguage}</span>
               </div>
+              {translationRequestId && <p className="transcript-meta">Translation request: {translationRequestId}</p>}
               <textarea
                 className="talkback-textarea translated-textarea"
                 aria-label="Edit translated reply"
