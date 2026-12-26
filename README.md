@@ -10,6 +10,7 @@ BaatCheet is an AI-powered, multilingual family connection and memory companion.
 - Saaras v4 speech-to-text transcription.
 - Language auto-detection or explicit language selection.
 - Original-language transcript display.
+- Sarvam 105B Catch-Up Card extraction with transcript evidence and confidence labels.
 
 ## Product experience
 
@@ -27,7 +28,7 @@ Save selected recipes, stories, advice, family moments, and useful excerpts in a
 | Service | Responsibility | Status |
 | --- | --- | --- |
 | Saaras v4 | Speech-to-text | Integrated: REST clips up to 30 seconds |
-| Sarvam 105B | Extract structured updates and conversation starters | Planned |
+| Sarvam 105B | Extract structured updates and conversation starters | Integrated: transcript-grounded Catch-Up Card |
 | Mayura | Translate replies | Planned |
 | Bulbul | Generate spoken audio | Planned |
 

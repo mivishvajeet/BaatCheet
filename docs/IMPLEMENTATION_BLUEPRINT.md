@@ -10,16 +10,17 @@ This document describes the intended MVP. Items marked as planned are not implem
 - Saaras v4 REST transcription for short recordings.
 - Language auto-detection or supported language selection.
 - Original-language transcript display.
+- Sarvam 105B Catch-Up Card extraction with transcript evidence, confidence labels, and uncertainty notes.
 
 ## Remaining MVP acceptance checklist
 
 ### Catch-Up Card — Sarvam 105B
-- [ ] Extract family updates, people, events, stories, and conversation starters from a reviewed transcript.
-- [ ] Validate model output against a strict JSON schema.
-- [ ] Ground each extracted item in transcript evidence where possible.
-- [ ] Mark uncertainty and never invent details.
+- [x] Extract family updates, people, events, stories, and conversation starters from a reviewed transcript.
+- [x] Validate model output against Pydantic models after JSON-mode generation.
+- [x] Require a short transcript evidence quote for each extracted update.
+- [x] Mark confidence and uncertainty; instruct the model not to invent details.
 - [ ] Let users edit, dismiss, and save extracted items.
-- [ ] Do not infer diagnoses or medical advice from health mentions.
+- [x] Do not infer diagnoses or medical advice from health mentions.
 
 ### Reply translation — Mayura
 - [ ] User can type a reply.

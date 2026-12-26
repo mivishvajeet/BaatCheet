@@ -1,8 +1,11 @@
+import json
 from pathlib import Path
+from typing import Literal
 from uuid import UUID, uuid4
 
 import httpx
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from pydantic import BaseModel, Field, ValidationError
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
@@ -185,3 +188,117 @@ async def transcribe_voice_note(
         "request_id": result.get("request_id"),
         "mode": mode,
     }
+
+
+class CatchUpRequest(BaseModel):
+    transcript: str = Field(min_length=10, max_length=12000)
+    language_code: str | None = None
+
+
+class CatchUpUpdate(BaseModel):
+    category: Literal["family_update", "person", "event", "health_mention", "work_or_study", "story", "other"]
+    title: str = Field(min_length=1, max_length=120)
+    detail: str = Field(min_length=1, max_length=500)
+    people: list[str] = Field(default_factory=list, max_length=8)
+    evidence: str = Field(min_length=1, max_length=240)
+    confidence: Literal["high", "medium", "low"]
+    uncertainty: str | None = Field(default=None, max_length=240)
+
+
+class CatchUpCard(BaseModel):
+    summary: str = Field(min_length=1, max_length=500)
+    updates: list[CatchUpUpdate] = Field(default_factory=list, max_length=12)
+    stories: list[str] = Field(default_factory=list, max_length=6)
+    conversation_starters: list[str] = Field(default_factory=list, max_length=6)
+    language_code: str | None = None
+
+
+@app.post("/api/catch-up-card", response_model=CatchUpCard)
+async def create_catch_up_card(payload: CatchUpRequest) -> CatchUpCard:
+    """Extract transcript-grounded family updates using Sarvam 105B."""
+    if not settings.sarvam_api_key:
+        raise HTTPException(
+            status_code=503,
+            detail="Sarvam API key is not configured. Add SARVAM_API_KEY to your backend .env file.",
+        )
+
+    system_prompt = (
+        "You create a careful family catch-up card from a voice-note transcript. "
+        "Return only a JSON object with keys: summary, updates, stories, "
+        "conversation_starters, language_code. Each update must contain category, "
+        "title, detail, people, evidence, confidence, and uncertainty. "
+        "Use only facts explicitly present in the transcript. Never guess names, "
+        "relationships, dates, locations, causes, or outcomes. The evidence field "
+        "must be a short exact quote copied from the transcript that supports the item. "
+        "If an item is unclear, lower confidence and explain uncertainty. Omit it if "
+        "there is no supporting evidence. Do not turn health mentions into diagnoses, "
+        "medical advice, or clinical conclusions; label them health_mention and report "
+        "only what the speaker said. Do not invent a story or conversation starter "
+        "that assumes an unmentioned fact. Conversation starters should be gentle, "
+        "open-ended questions based only on topics in the transcript. Preserve the "
+        "transcript's language for names and culturally specific terms. "
+        "If nothing useful can be extracted, return empty arrays and a brief summary."
+    )
+    user_prompt = (
+        f"Transcript language: {payload.language_code or 'not specified'}\n"
+        "Extract a concise, faithful catch-up card from this transcript:\n\n"
+        f"{payload.transcript}"
+    )
+    request_body = {
+        "model": "sarvam-105b",
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ],
+        "temperature": 0.2,
+        "max_tokens": 1800,
+        "response_format": {"type": "json_object"},
+    }
+
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(90.0, connect=15.0)) as client:
+            response = await client.post(
+                "https://api.sarvam.ai/v2/chat/completions",
+                headers={
+                    "api-subscription-key": settings.sarvam_api_key,
+                    "Content-Type": "application/json",
+                },
+                json=request_body,
+            )
+    except httpx.TimeoutException as exc:
+        raise HTTPException(status_code=504, detail="Catch-up extraction timed out. Please try again.") from exc
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail="Could not connect to Sarvam 105B.") from exc
+
+    if response.status_code >= 400:
+        if response.status_code in {401, 403}:
+            detail = "Sarvam rejected the API credentials. Check SARVAM_API_KEY."
+        elif response.status_code == 429:
+            detail = "Sarvam rate limit reached. Please try again shortly."
+        else:
+            detail = f"Sarvam 105B extraction failed (provider status {response.status_code})."
+        raise HTTPException(status_code=502, detail=detail)
+
+    try:
+        provider_result = response.json()
+        raw_content = provider_result["choices"][0]["message"]["content"]
+        parsed = json.loads(raw_content)
+        parsed.setdefault("language_code", payload.language_code)
+        card = CatchUpCard.model_validate(parsed)
+    except (ValueError, KeyError, IndexError, TypeError, ValidationError) as exc:
+        raise HTTPException(
+            status_code=502,
+            detail="Sarvam returned a catch-up card that did not pass validation. Please retry.",
+        ) from exc
+
+    unsupported_items = [
+        item.title for item in card.updates
+        if item.evidence not in payload.transcript
+    ]
+    if unsupported_items:
+        raise HTTPException(
+            status_code=502,
+            detail="Sarvam returned an update whose evidence could not be verified against the transcript. Please retry.",
+        )
+
+    return card
