@@ -291,4 +291,14 @@ async def create_catch_up_card(payload: CatchUpRequest) -> CatchUpCard:
             detail="Sarvam returned a catch-up card that did not pass validation. Please retry.",
         ) from exc
 
+    unsupported_items = [
+        item.title for item in card.updates
+        if item.evidence not in payload.transcript
+    ]
+    if unsupported_items:
+        raise HTTPException(
+            status_code=502,
+            detail="Sarvam returned an update whose evidence could not be verified against the transcript. Please retry.",
+        )
+
     return card
