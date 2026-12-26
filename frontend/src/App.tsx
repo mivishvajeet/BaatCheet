@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import FamilyMemoryVault from "./FamilyMemoryVault";
 import { AudioLines, Heart, Languages, Mic, UploadCloud, Waves } from "lucide-react";
 
@@ -64,7 +64,7 @@ export default function App() {
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState("");
 
-  async function unlockFamilySpace(event: React.FormEvent<HTMLFormElement>) {
+  async function unlockFamilySpace(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!familyPassword) return;
     setAuthBusy(true);
