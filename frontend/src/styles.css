@@ -76,3 +76,25 @@ footer { display: flex; justify-content: space-between; padding: 22px 0 28px; bo
 .language-pill { padding: 5px 8px; border-radius: 20px; background: #edf1e9; color: #53654a; font-size: 10px; white-space: nowrap; }
 .transcript-text { color: #39382f; font-size: 15px; line-height: 1.85; white-space: pre-wrap; overflow-wrap: anywhere; }
 .transcript-meta { margin: 14px 0 0; color: #999388; font-size: 9px; overflow-wrap: anywhere; }
+
+
+.catchup-button { margin-top: 18px; }
+.catchup-panel { margin-top: 22px; padding: 22px; border: 1px solid var(--line); border-radius: 12px; background: #fffdfa; }
+.catchup-panel > .eyebrow { margin: 0 0 8px; }
+.catchup-panel > h3 { margin: 0; font: 500 25px 'Playfair Display', Georgia, serif; }
+.catchup-summary { color: #5e5b51; font-size: 13px; line-height: 1.8; }
+.catchup-list { display: grid; gap: 12px; margin-top: 18px; }
+.catchup-item { padding: 15px; border: 1px solid #eee8de; border-radius: 9px; background: #fbf9f4; }
+.catchup-item-top { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+.catchup-category, .confidence { color: var(--muted); font-size: 9px; text-transform: uppercase; letter-spacing: .09em; }
+.confidence-high { color: #52694a; }
+.confidence-low { color: #a65e45; }
+.catchup-item h4 { margin: 10px 0 5px; font: 500 18px 'Playfair Display', Georgia, serif; }
+.catchup-item p { margin: 6px 0; color: #5e5b51; font-size: 12px; line-height: 1.7; }
+.catchup-item blockquote { margin: 10px 0 0; padding-left: 10px; border-left: 2px solid #c9a18d; color: #81796e; font-size: 11px; line-height: 1.6; }
+.catchup-item .catchup-people { color: #77766d; font-size: 10px; }
+.catchup-item .catchup-uncertainty { color: #a65e45; font-size: 10px; }
+.catchup-subsection { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.catchup-subsection h4 { margin: 0 0 9px; font: 500 17px 'Playfair Display', Georgia, serif; }
+.catchup-subsection p { margin: 7px 0; color: #5e5b51; font-size: 12px; line-height: 1.7; }
+.catchup-disclaimer { margin: 18px 0 0; color: #989388; font-size: 10px; line-height: 1.6; }
