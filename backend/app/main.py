@@ -1,3 +1,5 @@
+import base64
+import hmac
 import json
 import sqlite3
 from collections.abc import Iterator
@@ -8,7 +10,8 @@ from typing import Literal
 from uuid import UUID, uuid4
 
 import httpx
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, ValidationError
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -28,6 +31,53 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["*"],
 )
+
+
+class SessionRequest(BaseModel):
+    password: str = Field(min_length=1, max_length=256)
+
+
+@app.post("/api/session")
+async def create_session(payload: SessionRequest) -> dict[str, bool]:
+    """Verify the shared family access passphrase. The client keeps credentials in memory."""
+    configured = settings.family_access_password
+    if not configured:
+        raise HTTPException(
+            status_code=503,
+            detail="Family access is not configured. Set BAATCHEET_ACCESS_PASSWORD in backend .env.",
+        )
+    if not hmac.compare_digest(payload.password, configured):
+        raise HTTPException(status_code=401, detail="That family passphrase is not correct.")
+    return {"authenticated": True}
+
+
+@app.middleware("http")
+async def protect_family_api(request: Request, call_next):
+    """Require the shared family passphrase for every API route except session verification."""
+    if request.method != "OPTIONS" and request.url.path.startswith("/api/") and request.url.path != "/api/session":
+        configured = settings.family_access_password
+        if not configured:
+            return JSONResponse(
+                status_code=503,
+                content={"detail": "Family access is not configured. Set BAATCHEET_ACCESS_PASSWORD in backend .env."},
+            )
+        expected = "Basic " + base64.b64encode(
+            f"family:{configured}".encode("utf-8")
+        ).decode("ascii")
+        supplied = request.headers.get("authorization", "")
+        if not hmac.compare_digest(supplied, expected):
+            return JSONResponse(
+                status_code=401,
+                content={"detail": "Enter your family passphrase to continue."},
+                headers={
+                    "WWW-Authenticate": "Basic",
+                    "Access-Control-Allow-Origin": settings.frontend_origin,
+                    "Access-Control-Allow-Credentials": "true",
+                    "Vary": "Origin",
+                },
+            )
+    return await call_next(request)
+
 
 ALLOWED_EXTENSIONS = {".wav", ".mp3", ".m4a", ".ogg", ".webm", ".mp4"}
 ALLOWED_CONTENT_TYPES = {

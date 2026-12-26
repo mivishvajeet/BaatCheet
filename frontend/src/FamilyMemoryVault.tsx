@@ -42,6 +42,7 @@ type Props = {
   suggestions: SuggestedMemory[];
   languageCode?: string | null;
   sourceUploadId?: string;
+  authorization: string;
 };
 
 const emptyDraft: MemoryDraft = {
@@ -52,7 +53,8 @@ const emptyDraft: MemoryDraft = {
   source_excerpt: "",
 };
 
-export default function FamilyMemoryVault({ suggestions, languageCode, sourceUploadId }: Props) {
+export default function FamilyMemoryVault({ suggestions, languageCode, sourceUploadId, authorization }: Props) {
+  const authHeaders = { Authorization: authorization };
   const [items, setItems] = useState<Memory[]>([]);
   const [draft, setDraft] = useState<MemoryDraft>(emptyDraft);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -63,7 +65,7 @@ export default function FamilyMemoryVault({ suggestions, languageCode, sourceUpl
   async function loadMemories(search = "") {
     const params = new URLSearchParams();
     if (search.trim()) params.set("q", search.trim());
-    const response = await fetch(`${API_URL}/api/memories?${params.toString()}`);
+    const response = await fetch(`${API_URL}/api/memories?${params.toString()}`, { headers: authHeaders });
     const payload = await response.json() as { items?: Memory[]; detail?: string };
     if (!response.ok) throw new Error(payload.detail ?? "Could not load saved memories.");
     setItems(payload.items ?? []);
@@ -97,7 +99,7 @@ export default function FamilyMemoryVault({ suggestions, languageCode, sourceUpl
       const url = editingId ? `${API_URL}/api/memories/${editingId}` : `${API_URL}/api/memories`;
       const response = await fetch(url, {
         method: editingId ? "PATCH" : "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { ...authHeaders, "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
       const payload = await response.json() as Memory | { detail?: string };
@@ -119,7 +121,7 @@ export default function FamilyMemoryVault({ suggestions, languageCode, sourceUpl
     try {
       const response = await fetch(`${API_URL}/api/memories`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { ...authHeaders, "Content-Type": "application/json" },
         body: JSON.stringify({
           title: item.title,
           content: item.detail,
@@ -157,7 +159,7 @@ export default function FamilyMemoryVault({ suggestions, languageCode, sourceUpl
     if (!window.confirm("Delete this memory permanently?")) return;
     setBusy(true);
     try {
-      const response = await fetch(`${API_URL}/api/memories/${id}`, { method: "DELETE" });
+      const response = await fetch(`${API_URL}/api/memories/${id}`, { method: "DELETE", headers: authHeaders });
       if (!response.ok) {
         const payload = await response.json() as { detail?: string };
         throw new Error(payload.detail ?? "Could not delete this memory.");
