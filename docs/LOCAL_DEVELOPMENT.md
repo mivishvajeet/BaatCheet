@@ -68,12 +68,9 @@ Implemented:
 - Transcript display with provider request ID.
 - Family Memory Vault CRUD and search using local SQLite.
 
-Not implemented yet:
-- Sarvam 105B Catch-Up Card extraction.
-- Mayura translation.
-- Bulbul speech generation.
+Still not implemented:
 - Authentication and family-level access control.
 - Production database and private object storage.
-- Production-grade private object storage.
+- Production-grade retention, encryption, and audit controls.
 
 Uploaded development audio is written under backend/storage/uploads/, which is git-ignored. This is local development storage, not production-grade private object storage. Do not upload recordings unless you have permission from the speaker.
