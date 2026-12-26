@@ -11,6 +11,7 @@ BaatCheet is an AI-powered, multilingual family connection and memory companion.
 - Language auto-detection or explicit language selection.
 - Original-language transcript display.
 - Sarvam 105B Catch-Up Card extraction with transcript evidence and confidence labels.
+- Local Family Memory Vault with create, search, edit, delete, and save-reviewed-update workflows.
 
 ## Product experience
 
@@ -21,7 +22,7 @@ Upload or record a family voice note. BaatCheet transcribes it and will turn the
 Write or record a reply in a language you are comfortable with. Translate it into the recipient's preferred language and generate a natural spoken response.
 
 ### Remember
-Save selected recipes, stories, advice, family moments, and useful excerpts in a private family archive.
+Save selected recipes, stories, advice, family moments, and useful excerpts in a searchable local SQLite family archive. Memories can be edited or permanently deleted. This is a single-user development prototype, not production multi-family storage.
 
 ## Sarvam AI integrations
 
