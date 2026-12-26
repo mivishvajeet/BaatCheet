@@ -451,7 +451,9 @@ async def speak_reply(payload: SpeakReplyRequest):
 
 # Family Memory Vault (local development storage; not multi-user storage).
 import sqlite3
+from contextlib import contextmanager
 from datetime import datetime, timezone
+from collections.abc import Iterator
 
 MEMORY_DB_PATH = Path("backend/storage/baatcheet.db")
 MEMORY_CATEGORIES = {
@@ -459,28 +461,32 @@ MEMORY_CATEGORIES = {
 }
 
 
-def memory_connection() -> sqlite3.Connection:
+@contextmanager
+def memory_connection() -> Iterator[sqlite3.Connection]:
     MEMORY_DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(MEMORY_DB_PATH)
     connection.row_factory = sqlite3.Row
-    connection.execute(
-        """
-        CREATE TABLE IF NOT EXISTS family_memories (
-            id TEXT PRIMARY KEY,
-            title TEXT NOT NULL,
-            content TEXT NOT NULL,
-            category TEXT NOT NULL,
-            people_json TEXT NOT NULL DEFAULT '[]',
-            source_excerpt TEXT,
-            language_code TEXT,
-            source_upload_id TEXT,
-            created_at TEXT NOT NULL,
-            updated_at TEXT NOT NULL
+    try:
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS family_memories (
+                id TEXT PRIMARY KEY,
+                title TEXT NOT NULL,
+                content TEXT NOT NULL,
+                category TEXT NOT NULL,
+                people_json TEXT NOT NULL DEFAULT '[]',
+                source_excerpt TEXT,
+                language_code TEXT,
+                source_upload_id TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """
         )
-        """
-    )
-    connection.commit()
-    return connection
+        yield connection
+        connection.commit()
+    finally:
+        connection.close()
 
 
 class MemoryCreate(BaseModel):
