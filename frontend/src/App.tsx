@@ -20,6 +20,17 @@ type CatchUpCard = {
   conversation_starters: string[];
   language_code?: string | null;
 };
+type TranslationResult = {
+  translated_text: string;
+  source_language_code?: string;
+  target_language_code: string;
+  request_id?: string;
+};
+type SpeechResult = {
+  audio_base64: string;
+  audio_mime_type: string;
+  request_id?: string;
+};
 type TranscriptResult = {
   upload_id: string;
   model: string;
@@ -54,7 +65,14 @@ export default function App() {
   const [transcript, setTranscript] = useState<TranscriptResult | null>(null);
   const [catchUpCard, setCatchUpCard] = useState<CatchUpCard | null>(null);
   const [busy, setBusy] = useState(false);
-  const [busyAction, setBusyAction] = useState<"upload" | "transcribe" | null>(null);
+  const [busyAction, setBusyAction] = useState<"upload" | "transcribe" | "translate" | "speak" | null>(null);
+  const [replyText, setReplyText] = useState("");
+  const [sourceLanguage, setSourceLanguage] = useState("en-IN");
+  const [targetLanguage, setTargetLanguage] = useState("mr-IN");
+  const [translatedText, setTranslatedText] = useState("");
+  const [audioDataUrl, setAudioDataUrl] = useState("");
+  const [translationRequestId, setTranslationRequestId] = useState("");
+  const [speechRequestId, setSpeechRequestId] = useState("");
   const [notice, setNotice] = useState("");
 
   async function uploadVoiceNote() {
@@ -130,6 +148,69 @@ export default function App() {
       setNotice("Your catch-up card is ready. Review it before sharing or saving.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Could not create the catch-up card.");
+    } finally {
+      setBusy(false);
+      setBusyAction(null);
+    }
+  }
+
+  async function translateReply() {
+    if (!replyText.trim()) return;
+    setBusy(true);
+    setBusyAction("translate");
+    setNotice("");
+    setAudioDataUrl("");
+    try {
+      const response = await fetch(`${API_URL}/api/talk-back/translate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: replyText.trim(),
+          source_language_code: sourceLanguage,
+          target_language_code: targetLanguage,
+          mode: "modern-colloquial",
+          output_script: "fully-native",
+          numerals_format: "international",
+        }),
+      });
+      const payload = await response.json() as TranslationResult | { detail?: string };
+      if (!response.ok) throw new Error("detail" in payload ? payload.detail : "Could not translate your reply.");
+      const result = payload as TranslationResult;
+      setTranslatedText(result.translated_text);
+      setTranslationRequestId(result.request_id ?? "");
+      setSpeechRequestId("");
+      setNotice("Translation ready. Review and edit it before generating speech.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Could not translate your reply.");
+    } finally {
+      setBusy(false);
+      setBusyAction(null);
+    }
+  }
+
+  async function generateReplyAudio() {
+    if (!translatedText.trim()) return;
+    setBusy(true);
+    setBusyAction("speak");
+    setNotice("");
+    try {
+      const response = await fetch(`${API_URL}/api/talk-back/speak`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: translatedText.trim(),
+          language_code: targetLanguage,
+          speaker: "shubh_enhi_ads",
+        }),
+      });
+      const payload = await response.json() as SpeechResult | { detail?: string };
+      if (!response.ok) throw new Error("detail" in payload ? payload.detail : "Could not generate speech.");
+      const result = payload as SpeechResult;
+      setAudioDataUrl(`data:${result.audio_mime_type};base64,${result.audio_base64}`);
+      setSpeechRequestId(result.request_id ?? "");
+      setNotice("Your spoken reply is ready.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Could not generate speech.");
     } finally {
       setBusy(false);
       setBusyAction(null);
@@ -259,6 +340,73 @@ export default function App() {
             <p className="catchup-disclaimer">AI-generated from the transcript. Check the details with your family before relying on or sharing them.</p>
           </section>
         )}
+        <section className="talkback-panel" aria-labelledby="talkback-title">
+          <p className="eyebrow">TALK BACK · MAYURA + BULBUL</p>
+          <h3 id="talkback-title">Send a little love back</h3>
+          <p className="talkback-intro">Write your reply in the language you know best. Review the translation, then hear it spoken.</p>
+          <label className="talkback-label" htmlFor="reply-text">Your reply</label>
+          <textarea
+            id="reply-text"
+            className="talkback-textarea"
+            maxLength={1000}
+            placeholder="Tell them how you're doing, what you've been up to, or simply that you miss them..."
+            value={replyText}
+            onChange={(event) => {
+              setReplyText(event.target.value);
+              setTranslatedText("");
+              setAudioDataUrl("");
+            }}
+          />
+          <div className="talkback-controls">
+            <label className="language-field">
+              <span>From</span>
+              <select value={sourceLanguage} onChange={(event) => { setSourceLanguage(event.target.value); setTranslatedText(""); setAudioDataUrl(""); }}>
+                <option value="auto">Auto-detect</option>
+                {LANGUAGES.filter((item) => item.value).map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+              </select>
+            </label>
+            <label className="language-field">
+              <span>To</span>
+              <select value={targetLanguage} onChange={(event) => { setTargetLanguage(event.target.value); setTranslatedText(""); setAudioDataUrl(""); }}>
+                {LANGUAGES.filter((item) => item.value).map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+              </select>
+            </label>
+          </div>
+          <p className="talkback-count">{replyText.length}/1,000 characters</p>
+          <button className="primary-button" type="button" disabled={!replyText.trim() || busy} onClick={translateReply}>
+            {busyAction === "translate" ? "Translating..." : "Translate my reply"}
+          </button>
+          {translatedText && (
+            <div className="translated-review">
+              <div className="translated-review-heading">
+                <div>
+                  <p className="eyebrow">MAYURA V1 · REVIEW BEFORE SENDING</p>
+                  <h4>Your translated reply</h4>
+                </div>
+                <span className="language-pill">{targetLanguage}</span>
+              </div>
+              <textarea
+                className="talkback-textarea translated-textarea"
+                aria-label="Edit translated reply"
+                maxLength={2500}
+                value={translatedText}
+                onChange={(event) => { setTranslatedText(event.target.value); setAudioDataUrl(""); }}
+              />
+              <button className="primary-button" type="button" disabled={busy || !translatedText.trim()} onClick={generateReplyAudio}>
+                {busyAction === "speak" ? "Creating your voice note..." : "Hear this reply"}
+              </button>
+              {audioDataUrl && (
+                <div className="audio-preview">
+                  <p className="eyebrow">BULBUL V4 FLASH · SPOKEN PREVIEW</p>
+                  <audio controls preload="none" src={audioDataUrl}>Your browser does not support audio playback.</audio>
+                  <a className="audio-download" href={audioDataUrl} download="baatcheet-reply.mp3">Download audio</a>
+                  {speechRequestId && <p className="transcript-meta">Speech request: {speechRequestId}</p>}
+                </div>
+              )}
+            </div>
+          )}
+          <p className="talkback-privacy">The translated text is editable. Nothing is sent to a family member from this screen; this version only creates a preview.</p>
+        </section>
         {notice && <p className="notice" role="status">{notice}</p>}
         <p className="privacy-note">Recordings are stored in local development storage. Saaras REST transcription supports clips up to 30 seconds.</p>
       </section>
