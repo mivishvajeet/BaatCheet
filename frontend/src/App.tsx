@@ -62,6 +62,7 @@ export default function App() {
     setBusyAction("upload");
     setNotice("");
     setTranscript(null);
+    setCatchUpCard(null);
     setUploadId("");
     const body = new FormData();
     body.append("file", file);
@@ -98,9 +99,36 @@ export default function App() {
       const payload = await response.json() as TranscriptResult | { detail?: string };
       if (!response.ok) throw new Error("detail" in payload ? payload.detail : "Transcription failed.");
       setTranscript(payload as TranscriptResult);
+      setCatchUpCard(null);
       setNotice("Your voice note has been transcribed.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Could not transcribe the voice note.");
+    } finally {
+      setBusy(false);
+      setBusyAction(null);
+    }
+  }
+
+  async function createCatchUpCard() {
+    if (!transcript) return;
+    setBusy(true);
+    setBusyAction("transcribe");
+    setNotice("");
+    try {
+      const response = await fetch(`${API_URL}/api/catch-up-card`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          transcript: transcript.transcript,
+          language_code: transcript.language_code ?? language ?? null,
+        }),
+      });
+      const payload = await response.json() as CatchUpCard | { detail?: string };
+      if (!response.ok) throw new Error("detail" in payload ? payload.detail : "Could not create catch-up card.");
+      setCatchUpCard(payload as CatchUpCard);
+      setNotice("Your catch-up card is ready. Review it before sharing or saving.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Could not create the catch-up card.");
     } finally {
       setBusy(false);
       setBusyAction(null);
@@ -147,6 +175,7 @@ export default function App() {
             setFile(event.target.files?.[0] ?? null);
             setUploadId("");
             setTranscript(null);
+            setCatchUpCard(null);
             setNotice("");
           }}
         />
@@ -192,6 +221,9 @@ export default function App() {
             </div>
             <p className="transcript-text">{transcript.transcript}</p>
             <p className="transcript-meta">Request ID: {transcript.request_id ?? "Not provided"}</p>
+            <button className="primary-button catchup-button" disabled={busy} onClick={createCatchUpCard} type="button">
+              {busy ? "Finding the important bits..." : "Create my Catch-Up Card"}
+            </button>
           </section>
         )}
 
