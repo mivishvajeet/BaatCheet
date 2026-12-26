@@ -302,3 +302,149 @@ async def create_catch_up_card(payload: CatchUpRequest) -> CatchUpCard:
         )
 
     return card
+
+
+SUPPORTED_TALK_LANGUAGES = {
+    "bn-IN", "en-IN", "gu-IN", "hi-IN", "kn-IN", "ml-IN",
+    "mr-IN", "od-IN", "pa-IN", "ta-IN", "te-IN",
+}
+
+
+class TranslateReplyRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=1000)
+    source_language_code: str = Field(default="auto", max_length=10)
+    target_language_code: str = Field(min_length=5, max_length=10)
+    mode: Literal["formal", "modern-colloquial", "classic-colloquial", "code-mixed"] = "modern-colloquial"
+    output_script: Literal["fully-native", "roman", "spoken-form-in-native"] = "fully-native"
+    numerals_format: Literal["international", "native"] = "international"
+    speaker_gender: Literal["Male", "Female"] | None = None
+
+
+class SpeakReplyRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=2500)
+    language_code: str = Field(min_length=5, max_length=10)
+    speaker: str = Field(default="shubh_enhi_ads", min_length=3, max_length=80)
+
+
+@app.post("/api/talk-back/translate")
+async def translate_reply(payload: TranslateReplyRequest):
+    """Translate a user-approved reply with Mayura v1."""
+    if not settings.sarvam_api_key:
+        raise HTTPException(status_code=503, detail="Sarvam API key is not configured.")
+
+    if payload.target_language_code not in SUPPORTED_TALK_LANGUAGES:
+        raise HTTPException(status_code=422, detail="Mayura does not support the selected target language.")
+    if payload.source_language_code != "auto" and payload.source_language_code not in SUPPORTED_TALK_LANGUAGES:
+        raise HTTPException(status_code=422, detail="Mayura does not support the selected source language.")
+    if payload.source_language_code == payload.target_language_code:
+        raise HTTPException(status_code=422, detail="Choose a different target language from the source language.")
+
+    body = {
+        "input": payload.text,
+        "source_language_code": payload.source_language_code,
+        "target_language_code": payload.target_language_code,
+        "model": "mayura:v1",
+        "mode": payload.mode,
+        "output_script": payload.output_script,
+        "numerals_format": payload.numerals_format,
+    }
+    if payload.speaker_gender:
+        body["speaker_gender"] = payload.speaker_gender
+
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(45.0, connect=15.0)) as client:
+            response = await client.post(
+                "https://api.sarvam.ai/translate",
+                headers={
+                    "api-subscription-key": settings.sarvam_api_key,
+                    "Content-Type": "application/json",
+                },
+                json=body,
+            )
+    except httpx.TimeoutException as exc:
+        raise HTTPException(status_code=504, detail="Translation timed out. Please try again.") from exc
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail="Could not connect to Mayura.") from exc
+
+    if response.status_code >= 400:
+        if response.status_code in {401, 403}:
+            detail = "Sarvam rejected the API credentials. Check SARVAM_API_KEY."
+        elif response.status_code == 429:
+            detail = "Sarvam rate limit reached. Please try again shortly."
+        else:
+            detail = f"Mayura translation failed (provider status {response.status_code})."
+        raise HTTPException(status_code=502, detail=detail)
+
+    try:
+        result = response.json()
+        translated_text = result.get("translated_text")
+        if not isinstance(translated_text, str) or not translated_text.strip():
+            raise ValueError("Missing translated_text")
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=502, detail="Mayura returned an invalid translation response.") from exc
+
+    return {
+        "model": "mayura:v1",
+        "translated_text": translated_text,
+        "source_language_code": result.get("source_language_code", payload.source_language_code),
+        "target_language_code": payload.target_language_code,
+        "request_id": result.get("request_id"),
+    }
+
+
+@app.post("/api/talk-back/speak")
+async def speak_reply(payload: SpeakReplyRequest):
+    """Generate a preview audio file with Bulbul v4 Flash."""
+    if not settings.sarvam_api_key:
+        raise HTTPException(status_code=503, detail="Sarvam API key is not configured.")
+    if payload.language_code not in SUPPORTED_TALK_LANGUAGES:
+        raise HTTPException(status_code=422, detail="Bulbul does not support the selected language.")
+
+    body = {
+        "text": payload.text,
+        "target_language_code": payload.language_code,
+        "language_code": payload.language_code,
+        "model": "bulbul:v4-flash",
+        "speaker": payload.speaker,
+        "output_audio_codec": "mp3",
+        "speech_sample_rate": 22050,
+    }
+
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(90.0, connect=15.0)) as client:
+            response = await client.post(
+                "https://api.sarvam.ai/text-to-speech",
+                headers={
+                    "api-subscription-key": settings.sarvam_api_key,
+                    "Content-Type": "application/json",
+                },
+                json=body,
+            )
+    except httpx.TimeoutException as exc:
+        raise HTTPException(status_code=504, detail="Speech generation timed out. Please try again.") from exc
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail="Could not connect to Bulbul.") from exc
+
+    if response.status_code >= 400:
+        if response.status_code in {401, 403}:
+            detail = "Sarvam rejected the API credentials. Check SARVAM_API_KEY."
+        elif response.status_code == 429:
+            detail = "Sarvam rate limit reached. Please try again shortly."
+        else:
+            detail = f"Bulbul speech generation failed (provider status {response.status_code})."
+        raise HTTPException(status_code=502, detail=detail)
+
+    try:
+        result = response.json()
+        audio_chunks = result.get("audios")
+        if not isinstance(audio_chunks, list) or not audio_chunks or not isinstance(audio_chunks[0], str):
+            raise ValueError("Missing audio payload")
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=502, detail="Bulbul returned an invalid audio response.") from exc
+
+    return {
+        "model": "bulbul:v4-flash",
+        "audio_base64": audio_chunks[0],
+        "audio_mime_type": "audio/mpeg",
+        "request_id": result.get("request_id"),
+    }
