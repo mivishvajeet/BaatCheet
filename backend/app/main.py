@@ -54,7 +54,7 @@ async def create_session(payload: SessionRequest) -> dict[str, bool]:
 @app.middleware("http")
 async def protect_family_api(request: Request, call_next):
     """Require the shared family passphrase for every API route except session verification."""
-    if request.url.path.startswith("/api/") and request.url.path != "/api/session":
+    if request.method != "OPTIONS" and request.url.path.startswith("/api/") and request.url.path != "/api/session":
         configured = settings.family_access_password
         if not configured:
             return JSONResponse(
@@ -69,7 +69,12 @@ async def protect_family_api(request: Request, call_next):
             return JSONResponse(
                 status_code=401,
                 content={"detail": "Enter your family passphrase to continue."},
-                headers={"WWW-Authenticate": "Basic"},
+                headers={
+                    "WWW-Authenticate": "Basic",
+                    "Access-Control-Allow-Origin": settings.frontend_origin,
+                    "Access-Control-Allow-Credentials": "true",
+                    "Vary": "Origin",
+                },
             )
     return await call_next(request)
 
