@@ -10,6 +10,7 @@ This document describes the intended MVP. Items marked as planned are not implem
 - Saaras v4 REST transcription for short recordings.
 - Language auto-detection or supported language selection.
 - Original-language transcript display.
+- Local SQLite Family Memory Vault with manual entry and reviewed Catch-Up Card saving, search, edit, and delete.
 - Sarvam 105B Catch-Up Card extraction with transcript evidence, confidence labels, and uncertainty notes.
 
 ## Remaining MVP acceptance checklist
@@ -33,9 +34,10 @@ This document describes the intended MVP. Items marked as planned are not implem
 - [x] Label the output as a generated spoken preview, distinct from original recordings.
 
 ### Family memories
-- [ ] Save selected transcript excerpts or reviewed Catch-Up Card items.
-- [ ] Search, edit, and delete saved memories.
-- [ ] Track speaker, date, source recording reference, and language.
+- [x] Save reviewed Catch-Up Card items and manually written family memories.
+- [x] Search, edit, and delete saved memories.
+- [x] Track people, date, source excerpt, source recording reference, and language.
+- [ ] Add authentication and family-level ownership before multi-user or remote deployment.
 
 ## Saaras integration notes
 
