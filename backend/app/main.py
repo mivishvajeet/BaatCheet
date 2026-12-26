@@ -402,7 +402,6 @@ async def speak_reply(payload: SpeakReplyRequest):
 
     body = {
         "text": payload.text,
-        "target_language_code": payload.language_code,
         "language_code": payload.language_code,
         "model": "bulbul:v4-flash",
         "speaker": payload.speaker,
