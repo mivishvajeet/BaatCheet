@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { BookHeart, BookmarkPlus, Pencil, Search, Trash2, X } from "lucide-react";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000";
@@ -79,7 +79,7 @@ export default function FamilyMemoryVault({ suggestions, languageCode, sourceUpl
     setDraft((current) => ({ ...current, [key]: value }));
   }
 
-  async function saveMemory(event: React.FormEvent<HTMLFormElement>) {
+  async function saveMemory(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!draft.title.trim() || !draft.content.trim()) return;
     setBusy(true);
