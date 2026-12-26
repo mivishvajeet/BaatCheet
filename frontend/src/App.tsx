@@ -4,6 +4,22 @@ import { AudioLines, Heart, Languages, Mic, UploadCloud, Waves } from "lucide-re
 const API_URL = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000";
 
 type UploadResult = { id: string; status: string; message: string };
+type CatchUpUpdate = {
+  category: string;
+  title: string;
+  detail: string;
+  people: string[];
+  evidence: string;
+  confidence: "high" | "medium" | "low";
+  uncertainty?: string | null;
+};
+type CatchUpCard = {
+  summary: string;
+  updates: CatchUpUpdate[];
+  stories: string[];
+  conversation_starters: string[];
+  language_code?: string | null;
+};
 type TranscriptResult = {
   upload_id: string;
   model: string;
@@ -35,7 +51,7 @@ export default function App() {
   const [consent, setConsent] = useState(false);
   const [language, setLanguage] = useState("");
   const [uploadId, setUploadId] = useState("");
-  const [transcript, setTranscript] = useState<TranscriptResult | null>(null);
+  const [transcript, setTranscript] = useState<TranscriptResult | null>(null);\n  const [catchUpCard, setCatchUpCard] = useState<CatchUpCard | null>(null);
   const [busy, setBusy] = useState(false);
   const [busyAction, setBusyAction] = useState<"upload" | "transcribe" | null>(null);
   const [notice, setNotice] = useState("");
@@ -179,6 +195,37 @@ export default function App() {
           </section>
         )}
 
+        {catchUpCard && (
+          <section className="catchup-panel" aria-live="polite">
+            <p className="eyebrow">YOUR FAMILY, IN A NUTSHELL</p>
+            <h3>Your Catch-Up Card</h3>
+            <p className="catchup-summary">{catchUpCard.summary}</p>
+            {catchUpCard.updates.length > 0 && (
+              <div className="catchup-list">
+                {catchUpCard.updates.map((item, index) => (
+                  <article className="catchup-item" key={`${item.category}-${index}`}>
+                    <div className="catchup-item-top">
+                      <span className="catchup-category">{item.category.replaceAll("_", " ")}</span>
+                      <span className={`confidence confidence-${item.confidence}`}>{item.confidence} confidence</span>
+                    </div>
+                    <h4>{item.title}</h4>
+                    <p>{item.detail}</p>
+                    {item.people.length > 0 && <p className="catchup-people">People: {item.people.join(", ")}</p>}
+                    <blockquote>“{item.evidence}”</blockquote>
+                    {item.uncertainty && <p className="catchup-uncertainty">Needs a check: {item.uncertainty}</p>}
+                  </article>
+                ))}
+              </div>
+            )}
+            {catchUpCard.stories.length > 0 && (
+              <div className="catchup-subsection"><h4>Stories worth remembering</h4>{catchUpCard.stories.map((story, index) => <p key={index}>{story}</p>)}</div>
+            )}
+            {catchUpCard.conversation_starters.length > 0 && (
+              <div className="catchup-subsection"><h4>Ask them about</h4>{catchUpCard.conversation_starters.map((question, index) => <p key={index}>“{question}”</p>)}</div>
+            )}
+            <p className="catchup-disclaimer">AI-generated from the transcript. Check the details with your family before relying on or sharing them.</p>
+          </section>
+        )}
         {notice && <p className="notice" role="status">{notice}</p>}
         <p className="privacy-note">Recordings are stored in local development storage. Saaras REST transcription supports clips up to 30 seconds.</p>
       </section>
