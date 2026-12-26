@@ -123,3 +123,53 @@ footer { display: flex; justify-content: space-between; padding: 22px 0 28px; bo
   .talkback-panel { padding: 16px; }
   .talkback-controls { grid-template-columns: 1fr; }
 }
+
+
+/* Family Memory Vault */
+.memory-vault { width: min(100%, 760px); margin: 0 auto 30px; padding: 30px; border: 1px solid var(--line); border-radius: 18px; background: rgba(255,255,255,.62); box-shadow: 0 18px 55px rgba(58,48,33,.035); }
+.memory-intro { margin: -12px 0 24px; color: var(--muted); font-size: 13px; line-height: 1.7; }
+.memory-suggestions { margin: 20px 0 24px; padding: 18px; border: 1px solid #e9e0d4; border-radius: 11px; background: #fbf8f1; }
+.memory-suggestions > .eyebrow { margin: 0 0 6px; }
+.memory-hint { margin: 0 0 12px; color: var(--muted); font-size: 11px; }
+.memory-suggestion { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 13px 0; border-top: 1px solid #eee7dc; }
+.memory-suggestion h4 { margin: 6px 0 4px; font: 500 17px 'Playfair Display', Georgia, serif; }
+.memory-suggestion p { margin: 0; color: #68645b; font-size: 11px; line-height: 1.6; }
+.icon-button { display: grid; place-items: center; flex: 0 0 36px; width: 36px; height: 36px; border: 1px solid #dfd5c8; border-radius: 50%; color: var(--terracotta); background: #fffdfa; cursor: pointer; }
+.icon-button:disabled { opacity: .5; cursor: wait; }
+.memory-form { padding: 20px; border: 1px solid var(--line); border-radius: 11px; background: #fffdfa; }
+.memory-form-heading, .memory-library-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+.memory-form-heading h3, .memory-library-heading h3 { margin: 0; font: 500 20px 'Playfair Display', Georgia, serif; }
+.memory-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 12px 0; }
+.memory-form-grid .language-field { display: block; margin: 0; }
+.memory-form-grid .language-field > span { display: block; margin-bottom: 7px; }
+.memory-form-grid .language-field select { width: 100%; max-width: none; }
+.memory-input { display: block; width: 100%; min-height: 43px; margin: 0 0 14px; padding: 10px 12px; border: 1px solid #e6dfd4; border-radius: 8px; outline: none; background: #fffdfa; color: #36342f; font: inherit; font-size: 12px; }
+.memory-input:focus { border-color: #b98b72; box-shadow: 0 0 0 3px rgba(185,139,114,.12); }
+.memory-input.compact { margin: 0; }
+.memory-source { min-height: 70px; margin-bottom: 15px; }
+.memory-library-heading { margin: 28px 0 12px; }
+.memory-library-heading .eyebrow { margin: 0 0 5px; }
+.memory-library-heading h3 span { margin-left: 5px; color: #999286; font: 500 12px 'DM Sans', sans-serif; }
+.memory-search { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: #fffdfa; color: #898378; }
+.memory-search input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: #36342f; font-size: 12px; }
+.memory-search button { border: 0; color: var(--terracotta); background: transparent; font-size: 11px; font-weight: 700; cursor: pointer; }
+.memory-search button:disabled { opacity: .5; }
+.memory-list { display: grid; gap: 12px; margin-top: 14px; }
+.memory-card { padding: 17px; border: 1px solid #eee8de; border-radius: 10px; background: #fffdfa; }
+.memory-card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.memory-date { color: #999286; font-size: 10px; }
+.memory-card h4 { margin: 9px 0 6px; font: 500 19px 'Playfair Display', Georgia, serif; }
+.memory-card > p { margin: 0; color: #625e55; font-size: 12px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
+.memory-people { display: inline-block; margin-top: 10px; color: #77766d; font-size: 10px; }
+.memory-card blockquote { margin: 12px 0 0; padding-left: 11px; border-left: 2px solid #c9a18d; color: #81796e; font-size: 11px; line-height: 1.6; }
+.memory-actions { display: flex; gap: 16px; margin-top: 14px; padding-top: 10px; border-top: 1px solid #f0ebe3; }
+.text-button { display: inline-flex; align-items: center; gap: 5px; padding: 3px 0; border: 0; color: #8c604d; background: transparent; font-size: 10px; cursor: pointer; }
+.text-button:disabled { opacity: .5; cursor: wait; }
+.text-button.danger { color: #a65e45; }
+.memory-empty { padding: 22px; border: 1px dashed #d9d0c3; border-radius: 9px; color: #8c877c; text-align: center; font-size: 12px; }
+.memory-privacy { margin: 16px 0 0; color: #989388; font-size: 10px; line-height: 1.6; }
+@media (max-width: 600px) {
+  .memory-vault { padding: 21px 16px; }
+  .memory-form { padding: 15px; }
+  .memory-form-grid { grid-template-columns: 1fr; gap: 10px; }
+}
