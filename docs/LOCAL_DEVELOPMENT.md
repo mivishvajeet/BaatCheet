@@ -46,6 +46,10 @@ npm run dev
 
 Open http://localhost:5173
 
+## Family Memory Vault
+
+The memory vault stores records in `backend/storage/baatcheet.db` using SQLite. It supports manual memory creation, saving reviewed Catch-Up Card updates, searching, editing, and deletion. The database and uploaded audio folder are git-ignored and remain local to this development environment. This is not a secure multi-user deployment: do not expose it to the public internet or store sensitive family data until authentication, per-family access control, encryption, and production storage are implemented.
+
 ## Saaras v4 transcription
 
 1. Upload a consent-confirmed audio file in the app.
@@ -62,12 +66,14 @@ Implemented:
 - Saaras v4 REST transcription for uploaded recordings.
 - Language auto-detection or selection.
 - Transcript display with provider request ID.
+- Family Memory Vault CRUD and search using local SQLite.
 
 Not implemented yet:
 - Sarvam 105B Catch-Up Card extraction.
 - Mayura translation.
 - Bulbul speech generation.
-- Authentication and persistent database storage.
+- Authentication and family-level access control.
+- Production database and private object storage.
 - Production-grade private object storage.
 
 Uploaded development audio is written under backend/storage/uploads/, which is git-ignored. This is local development storage, not production-grade private object storage. Do not upload recordings unless you have permission from the speaker.
