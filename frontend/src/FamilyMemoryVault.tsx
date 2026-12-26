@@ -248,7 +248,7 @@ export default function FamilyMemoryVault({ suggestions, languageCode, sourceUpl
           </article>
         ))}
       </div>
-      <p className="memory-privacy">Stored on this development machine in a local SQLite database. No family member can access this vault from another account.</p>
+      <p className="memory-privacy">Local SQLite development storage only. The API has no authentication yet; do not expose it to a network or public deployment.</p>
       {message && <p className="notice" role="status">{message}</p>}
     </section>
   );
