@@ -120,7 +120,7 @@ export default function FamilyMemoryVault({ suggestions, languageCode, sourceUpl
     try {
       const response = await fetch(`${API_URL}/api/memories`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { ...authHeaders, "Content-Type": "application/json" },
         body: JSON.stringify({
           title: item.title,
           content: item.detail,
