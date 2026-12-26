@@ -53,7 +53,8 @@ const emptyDraft: MemoryDraft = {
   source_excerpt: "",
 };
 
-export default function FamilyMemoryVault({ suggestions, languageCode, sourceUploadId, authorization }: Props) {\n  const authHeaders = { Authorization: authorization };
+export default function FamilyMemoryVault({ suggestions, languageCode, sourceUploadId, authorization }: Props) {
+  const authHeaders = { Authorization: authorization };
   const [items, setItems] = useState<Memory[]>([]);
   const [draft, setDraft] = useState<MemoryDraft>(emptyDraft);
   const [editingId, setEditingId] = useState<string | null>(null);
