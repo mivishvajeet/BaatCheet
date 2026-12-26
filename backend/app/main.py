@@ -240,8 +240,8 @@ async def create_catch_up_card(payload: CatchUpRequest) -> CatchUpCard:
         "If nothing useful can be extracted, return empty arrays and a brief summary."
     )
     user_prompt = (
-        f"Transcript language: {payload.language_code or 'not specified'}\\n"
-        "Extract a concise, faithful catch-up card from this transcript:\\n\\n"
+        f"Transcript language: {payload.language_code or 'not specified'}\n"
+        "Extract a concise, faithful catch-up card from this transcript:\n\n"
         f"{payload.transcript}"
     )
     request_body = {
