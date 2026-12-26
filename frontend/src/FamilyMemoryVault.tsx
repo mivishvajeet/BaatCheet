@@ -175,7 +175,7 @@ export default function FamilyMemoryVault({ suggestions, languageCode, sourceUpl
     }
   }
 
-  async function searchMemories(event: React.FormEvent<HTMLFormElement>) {
+  async function searchMemories(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
     try {
