@@ -1,43 +1,93 @@
 import { useRef, useState } from "react";
-import { AudioLines, Heart, Mic, UploadCloud, Waves } from "lucide-react";
+import { AudioLines, Heart, Languages, Mic, UploadCloud, Waves } from "lucide-react";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000";
 
-type UploadResult = {
-  id: string;
-  status: string;
-  message: string;
+type UploadResult = { id: string; status: string; message: string };
+type TranscriptResult = {
+  upload_id: string;
+  model: string;
+  transcript: string;
+  language_code?: string;
+  language_probability?: number;
+  request_id?: string;
+  mode: string;
 };
+
+const LANGUAGES = [
+  { label: "Auto-detect language", value: "" },
+  { label: "Marathi", value: "mr-IN" },
+  { label: "Hindi", value: "hi-IN" },
+  { label: "Tamil", value: "ta-IN" },
+  { label: "Telugu", value: "te-IN" },
+  { label: "Kannada", value: "kn-IN" },
+  { label: "Bengali", value: "bn-IN" },
+  { label: "Gujarati", value: "gu-IN" },
+  { label: "Punjabi", value: "pa-IN" },
+  { label: "Malayalam", value: "ml-IN" },
+  { label: "Odia", value: "od-IN" },
+  { label: "English", value: "en-IN" },
+];
 
 export default function App() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [consent, setConsent] = useState(false);
+  const [language, setLanguage] = useState("");
+  const [uploadId, setUploadId] = useState("");
+  const [transcript, setTranscript] = useState<TranscriptResult | null>(null);
   const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState<"upload" | "transcribe" | null>(null);
   const [notice, setNotice] = useState("");
 
   async function uploadVoiceNote() {
     if (!file || !consent) return;
     setBusy(true);
+    setBusyAction("upload");
     setNotice("");
+    setTranscript(null);
+    setUploadId("");
     const body = new FormData();
     body.append("file", file);
     body.append("consent_confirmed", "true");
 
     try {
-      const response = await fetch(`${API_URL}/api/voice-notes`, {
-        method: "POST",
-        body,
-      });
-      const payload = (await response.json()) as UploadResult | { detail?: string };
-      if (!response.ok) {
-        throw new Error("detail" in payload ? payload.detail : "Upload failed.");
-      }
-      setNotice(`Voice note uploaded. Reference: ${(payload as UploadResult).id}. Transcription will be added in the next development step.`);
+      const response = await fetch(\`\${API_URL}/api/voice-notes\`, { method: "POST", body });
+      const payload = await response.json() as UploadResult | { detail?: string };
+      if (!response.ok) throw new Error("detail" in payload ? payload.detail : "Upload failed.");
+      setUploadId((payload as UploadResult).id);
+      setNotice("Voice note uploaded. It is ready to transcribe.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Could not upload the voice note.");
     } finally {
       setBusy(false);
+      setBusyAction(null);
+    }
+  }
+
+  async function transcribeVoiceNote() {
+    if (!uploadId) return;
+    setBusy(true);
+    setBusyAction("transcribe");
+    setNotice("");
+    const body = new FormData();
+    body.append("mode", "transcribe");
+    if (language) body.append("language_code", language);
+
+    try {
+      const response = await fetch(\`\${API_URL}/api/voice-notes/\${uploadId}/transcribe\`, {
+        method: "POST",
+        body,
+      });
+      const payload = await response.json() as TranscriptResult | { detail?: string };
+      if (!response.ok) throw new Error("detail" in payload ? payload.detail : "Transcription failed.");
+      setTranscript(payload as TranscriptResult);
+      setNotice("Your voice note has been transcribed.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Could not transcribe the voice note.");
+    } finally {
+      setBusy(false);
+      setBusyAction(null);
     }
   }
 
@@ -79,6 +129,8 @@ export default function App() {
           accept=".wav,.mp3,.m4a,.ogg,.webm,.mp4,audio/*"
           onChange={(event) => {
             setFile(event.target.files?.[0] ?? null);
+            setUploadId("");
+            setTranscript(null);
             setNotice("");
           }}
         />
@@ -91,17 +143,44 @@ export default function App() {
           </div>
         )}
 
+        <label className="language-field">
+          <span><Languages size={15} /> Spoken language</span>
+          <select value={language} onChange={(event) => setLanguage(event.target.value)}>
+            {LANGUAGES.map((item) => <option key={item.value || "auto"} value={item.value}>{item.label}</option>)}
+          </select>
+        </label>
+
         <label className="consent">
           <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
           <span>I have permission from the person who shared this recording to upload and process it.</span>
         </label>
 
         <button className="primary-button" disabled={!file || !consent || busy} onClick={uploadVoiceNote} type="button">
-          <Mic size={17} /> {busy ? "Uploading..." : "Upload voice note"}
+          <UploadCloud size={17} /> {busy && busyAction === "upload" ? "Uploading..." : "Upload voice note"}
         </button>
 
+        {uploadId && (
+          <button className="secondary-button" disabled={busy} onClick={transcribeVoiceNote} type="button">
+            <Mic size={17} /> {busy && busyAction === "transcribe" ? "Transcribing with Saaras..." : "Transcribe voice note"}
+          </button>
+        )}
+
+        {transcript && (
+          <section className="transcript-panel" aria-live="polite">
+            <div className="transcript-heading">
+              <div>
+                <p className="eyebrow">SAARAS V4 · ORIGINAL LANGUAGE</p>
+                <h3>Here's what was said</h3>
+              </div>
+              <span className="language-pill">{transcript.language_code ?? "Language detected"}</span>
+            </div>
+            <p className="transcript-text">{transcript.transcript}</p>
+            <p className="transcript-meta">Request ID: {transcript.request_id ?? "Not provided"}</p>
+          </section>
+        )}
+
         {notice && <p className="notice" role="status">{notice}</p>}
-        <p className="privacy-note">Your recording is stored locally by the development server. AI transcription is not connected yet.</p>
+        <p className="privacy-note">Recordings are stored in local development storage. Saaras REST transcription supports clips up to 30 seconds.</p>
       </section>
 
       <footer>
