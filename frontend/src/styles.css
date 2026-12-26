@@ -173,3 +173,15 @@ footer { display: flex; justify-content: space-between; padding: 22px 0 28px; bo
   .memory-form { padding: 15px; }
   .memory-form-grid { grid-template-columns: 1fr; gap: 10px; }
 }
+
+/* Family Space access gate */
+.family-lock { width: min(100% - 40px, 420px); margin: 90px auto 120px; padding: 34px; border: 1px solid var(--line); border-radius: 18px; background: rgba(255,255,255,.72); text-align: center; box-shadow: 0 18px 55px rgba(58,48,33,.045); }
+.family-lock .round-icon { margin: 0 auto 18px; }
+.family-lock .eyebrow { margin: 0 0 10px; }
+.family-lock h2 { font-size: 29px; }
+.family-lock > p:not(.eyebrow):not(.memory-privacy):not(.notice) { color: var(--muted); font-size: 12px; line-height: 1.7; }
+.family-lock form { margin-top: 24px; text-align: left; }
+.family-session-bar { display: flex; justify-content: space-between; align-items: center; margin: 16px 0 0; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255,255,255,.6); color: var(--muted); font-size: 10px; }
+.family-session-bar > span { display: inline-flex; align-items: center; gap: 8px; }
+.family-session-bar .status-dot { display: inline-block; }
+@media (max-width: 600px) { .family-lock { margin: 58px auto 80px; padding: 25px 20px; } }
