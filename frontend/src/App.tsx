@@ -51,7 +51,8 @@ export default function App() {
   const [consent, setConsent] = useState(false);
   const [language, setLanguage] = useState("");
   const [uploadId, setUploadId] = useState("");
-  const [transcript, setTranscript] = useState<TranscriptResult | null>(null);\n  const [catchUpCard, setCatchUpCard] = useState<CatchUpCard | null>(null);
+  const [transcript, setTranscript] = useState<TranscriptResult | null>(null);
+  const [catchUpCard, setCatchUpCard] = useState<CatchUpCard | null>(null);
   const [busy, setBusy] = useState(false);
   const [busyAction, setBusyAction] = useState<"upload" | "transcribe" | null>(null);
   const [notice, setNotice] = useState("");
