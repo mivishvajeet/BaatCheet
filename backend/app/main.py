@@ -1,4 +1,8 @@
 import json
+import sqlite3
+from collections.abc import Iterator
+from contextlib import contextmanager
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal
 from uuid import UUID, uuid4
@@ -450,10 +454,6 @@ async def speak_reply(payload: SpeakReplyRequest):
 
 
 # Family Memory Vault (local development storage; not multi-user storage).
-import sqlite3
-from contextlib import contextmanager
-from datetime import datetime, timezone
-from collections.abc import Iterator
 
 MEMORY_DB_PATH = Path("backend/storage/baatcheet.db")
 MEMORY_CATEGORIES = {
