@@ -59,6 +59,49 @@ const LANGUAGES = [
 
 export default function App() {
   const inputRef = useRef<HTMLInputElement>(null);
+  const [familyPassword, setFamilyPassword] = useState("");
+  const [authorization, setAuthorization] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState("");
+
+  async function unlockFamilySpace(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!familyPassword) return;
+    setAuthBusy(true);
+    setAuthError("");
+    try {
+      const response = await fetch(`${API_URL}/api/session`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: familyPassword }),
+      });
+      const payload = await response.json() as { authenticated?: boolean; detail?: string };
+      if (!response.ok || !payload.authenticated) throw new Error(payload.detail ?? "Could not unlock Family Space.");
+      setAuthorization(`Basic ${btoa(`family:${familyPassword}`)}`);
+      setFamilyPassword("");
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : "Could not unlock Family Space.");
+    } finally {
+      setAuthBusy(false);
+    }
+  }
+
+  function lockFamilySpace() {
+    setAuthorization("");
+    setFile(null);
+    setUploadId("");
+    setTranscript(null);
+    setCatchUpCard(null);
+    setReplyText("");
+    setTranslatedText("");
+    setAudioDataUrl("");
+  }
+
+  function apiFetch(input: RequestInfo | URL, init: RequestInit = {}) {
+    const headers = new Headers(init.headers);
+    headers.set("Authorization", authorization);
+    return fetch(input, { ...init, headers });
+  }
   const [file, setFile] = useState<File | null>(null);
   const [consent, setConsent] = useState(false);
   const [language, setLanguage] = useState("");
@@ -135,7 +178,7 @@ export default function App() {
     setBusyAction("transcribe");
     setNotice("");
     try {
-      const response = await fetch(`${API_URL}/api/catch-up-card`, {
+      const response = await apiFetch(`${API_URL}/api/catch-up-card`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -162,7 +205,7 @@ export default function App() {
     setNotice("");
     setAudioDataUrl("");
     try {
-      const response = await fetch(`${API_URL}/api/talk-back/translate`, {
+      const response = await apiFetch(`${API_URL}/api/talk-back/translate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -195,7 +238,7 @@ export default function App() {
     setBusyAction("speak");
     setNotice("");
     try {
-      const response = await fetch(`${API_URL}/api/talk-back/speak`, {
+      const response = await apiFetch(`${API_URL}/api/talk-back/speak`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -228,6 +271,23 @@ export default function App() {
         <span className="top-note"><span className="status-dot" /> A little closer to home</span>
       </nav>
 
+      {!authorization ? (
+        <section className="family-lock" aria-labelledby="family-lock-title">
+          <span className="round-icon"><Heart size={20} /></span>
+          <p className="eyebrow">A PRIVATE PLACE FOR YOUR PEOPLE</p>
+          <h2 id="family-lock-title">Welcome to your Family Space</h2>
+          <p>Your family passphrase keeps this shared space private on this device.</p>
+          <form onSubmit={unlockFamilySpace}>
+            <label className="talkback-label" htmlFor="family-passphrase">Family passphrase</label>
+            <input id="family-passphrase" className="memory-input" type="password" autoComplete="current-password" value={familyPassword} onChange={(event) => setFamilyPassword(event.target.value)} placeholder="Enter your family passphrase" required />
+            <button className="primary-button" type="submit" disabled={authBusy || !familyPassword}>{authBusy ? "Unlocking..." : "Unlock Family Space"}</button>
+          </form>
+          {authError && <p className="notice" role="alert">{authError}</p>}
+          <p className="memory-privacy">This prototype uses one shared family passphrase, not individual member accounts. Use HTTPS outside localhost.</p>
+        </section>
+      ) : (
+      <>
+      <div className="family-session-bar"><span><span className="status-dot" /> Family Space unlocked</span><button className="text-button" type="button" onClick={lockFamilySpace}>Lock space</button></div>
       <section className="hero">
         <p className="eyebrow">FAMILY, IN EVERY VOICE</p>
         <h1>Distance shouldn't<br /><em>mean disconnection.</em></h1>
@@ -418,7 +478,7 @@ export default function App() {
         <p className="privacy-note">Recordings are stored in local development storage. Saaras REST transcription supports clips up to 30 seconds.</p>
       </section>
 
-      <footer>
+      </>\n      )}\n\n      <footer>
         <span>Made for the conversations that matter.</span>
         <span>BAATCHEET <span className="footer-dot">✳</span></span>
       </footer>
