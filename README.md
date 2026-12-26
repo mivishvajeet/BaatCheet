@@ -29,8 +29,8 @@ Save selected recipes, stories, advice, family moments, and useful excerpts in a
 | --- | --- | --- |
 | Saaras v4 | Speech-to-text | Integrated: REST clips up to 30 seconds |
 | Sarvam 105B | Extract structured updates and conversation starters | Integrated: transcript-grounded Catch-Up Card |
-| Mayura | Translate replies | Planned |
-| Bulbul | Generate spoken audio | Planned |
+| Mayura | Translate replies | Integrated: editable conversational translation preview |
+| Bulbul | Generate spoken audio | Integrated: MP3 spoken preview with Bulbul v4 Flash |
 
 See the official Sarvam API documentation for current model identifiers, supported languages, request formats, limits, and pricing. All provider calls belong on the backend.
 
