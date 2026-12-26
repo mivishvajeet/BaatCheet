@@ -98,3 +98,28 @@ footer { display: flex; justify-content: space-between; padding: 22px 0 28px; bo
 .catchup-subsection h4 { margin: 0 0 9px; font: 500 17px 'Playfair Display', Georgia, serif; }
 .catchup-subsection p { margin: 7px 0; color: #5e5b51; font-size: 12px; line-height: 1.7; }
 .catchup-disclaimer { margin: 18px 0 0; color: #989388; font-size: 10px; line-height: 1.6; }
+
+
+.talkback-panel { margin-top: 24px; padding: 22px; border: 1px solid var(--line); border-radius: 12px; background: #f8f5ef; }
+.talkback-panel > h3 { margin: 0; font: 500 25px 'Playfair Display', Georgia, serif; }
+.talkback-intro { max-width: 560px; margin: 8px 0 18px; color: #777166; font-size: 12px; line-height: 1.7; }
+.talkback-label { display: block; margin-bottom: 7px; color: #57544c; font-size: 11px; }
+.talkback-textarea { display: block; width: 100%; min-height: 112px; padding: 13px 14px; border: 1px solid #e6dfd4; border-radius: 8px; outline: none; resize: vertical; background: #fffdfa; color: #36342f; font: inherit; font-size: 13px; line-height: 1.7; }
+.talkback-textarea:focus { border-color: #b98b72; box-shadow: 0 0 0 3px rgba(185,139,114,.12); }
+.talkback-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.talkback-controls .language-field { margin: 0; }
+.talkback-count { margin: 6px 0 14px; color: #999286; text-align: right; font-size: 10px; }
+.translated-review { margin-top: 20px; padding: 16px; border: 1px solid #e7dfd4; border-radius: 9px; background: #fffdfa; }
+.translated-review-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.translated-review-heading .eyebrow { margin: 0 0 5px; }
+.translated-review-heading h4 { margin: 0; font: 500 18px 'Playfair Display', Georgia, serif; }
+.translated-textarea { min-height: 90px; }
+.audio-preview { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.audio-preview .eyebrow { margin: 0 0 10px; }
+.audio-preview audio { display: block; width: 100%; }
+.audio-download { display: inline-block; margin-top: 10px; color: #8c604d; font-size: 11px; text-decoration: underline; text-underline-offset: 3px; }
+.talkback-privacy { margin: 14px 0 0; color: #989388; font-size: 10px; line-height: 1.6; }
+@media (max-width: 560px) {
+  .talkback-panel { padding: 16px; }
+  .talkback-controls { grid-template-columns: 1fr; }
+}
