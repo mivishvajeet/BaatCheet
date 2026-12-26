@@ -23,14 +23,14 @@ This document describes the intended MVP. Items marked as planned are not implem
 - [x] Do not infer diagnoses or medical advice from health mentions.
 
 ### Reply translation — Mayura
-- [ ] User can type a reply.
-- [ ] Translate into recipient's preferred language.
-- [ ] Show editable translated text before audio generation.
+- [x] User can type a reply.
+- [x] Translate into a selected recipient language with conversational style.
+- [x] Show editable translated text before audio generation.
 
 ### Speech generation — Bulbul
-- [ ] Generate audio from the approved translated reply.
-- [ ] Provide playback and download.
-- [ ] Distinguish generated speech from original recordings.
+- [x] Generate audio from the user-approved edited translation.
+- [x] Provide MP3 playback and download.
+- [x] Label the output as a generated spoken preview, distinct from original recordings.
 
 ### Family memories
 - [ ] Save selected transcript excerpts or reviewed Catch-Up Card items.
