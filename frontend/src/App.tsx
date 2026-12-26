@@ -478,7 +478,10 @@ export default function App() {
         <p className="privacy-note">Recordings are stored in local development storage. Saaras REST transcription supports clips up to 30 seconds.</p>
       </section>
 
-      </>\n      )}\n\n      <footer>
+      </>
+      )}
+
+      <footer>
         <span>Made for the conversations that matter.</span>
         <span>BAATCHEET <span className="footer-dot">✳</span></span>
       </footer>
