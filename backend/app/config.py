@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     max_upload_mb: int = 20
     upload_dir: Path = Path("backend/storage/uploads")
     sarvam_api_key: str = ""
+    family_access_password: str = ""
 
     model_config = SettingsConfigDict(
         env_file=".env",

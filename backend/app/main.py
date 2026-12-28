@@ -1,10 +1,17 @@
+import base64
+import hmac
 import json
+import sqlite3
+from collections.abc import Iterator
+from contextlib import contextmanager
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal
 from uuid import UUID, uuid4
 
 import httpx
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, ValidationError
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -21,9 +28,56 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[settings.frontend_origin],
     allow_credentials=True,
-    allow_methods=["GET", "POST", "DELETE"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["*"],
 )
+
+
+class SessionRequest(BaseModel):
+    password: str = Field(min_length=1, max_length=256)
+
+
+@app.post("/api/session")
+async def create_session(payload: SessionRequest) -> dict[str, bool]:
+    """Verify the shared family access passphrase. The client keeps credentials in memory."""
+    configured = settings.family_access_password
+    if not configured:
+        raise HTTPException(
+            status_code=503,
+            detail="Family access is not configured. Set BAATCHEET_ACCESS_PASSWORD in backend .env.",
+        )
+    if not hmac.compare_digest(payload.password, configured):
+        raise HTTPException(status_code=401, detail="That family passphrase is not correct.")
+    return {"authenticated": True}
+
+
+@app.middleware("http")
+async def protect_family_api(request: Request, call_next):
+    """Require the shared family passphrase for every API route except session verification."""
+    if request.method != "OPTIONS" and request.url.path.startswith("/api/") and request.url.path != "/api/session":
+        configured = settings.family_access_password
+        if not configured:
+            return JSONResponse(
+                status_code=503,
+                content={"detail": "Family access is not configured. Set BAATCHEET_ACCESS_PASSWORD in backend .env."},
+            )
+        expected = "Basic " + base64.b64encode(
+            f"family:{configured}".encode("utf-8")
+        ).decode("ascii")
+        supplied = request.headers.get("authorization", "")
+        if not hmac.compare_digest(supplied, expected):
+            return JSONResponse(
+                status_code=401,
+                content={"detail": "Enter your family passphrase to continue."},
+                headers={
+                    "WWW-Authenticate": "Basic",
+                    "Access-Control-Allow-Origin": settings.frontend_origin,
+                    "Access-Control-Allow-Credentials": "true",
+                    "Vary": "Origin",
+                },
+            )
+    return await call_next(request)
+
 
 ALLOWED_EXTENSIONS = {".wav", ".mp3", ".m4a", ".ogg", ".webm", ".mp4"}
 ALLOWED_CONTENT_TYPES = {
@@ -447,3 +501,150 @@ async def speak_reply(payload: SpeakReplyRequest):
         "audio_mime_type": "audio/mpeg",
         "request_id": result.get("request_id"),
     }
+
+
+# Family Memory Vault (local development storage; not multi-user storage).
+
+MEMORY_DB_PATH = Path("backend/storage/baatcheet.db")
+MEMORY_CATEGORIES = {
+    "story", "recipe", "advice", "family_update", "milestone", "tradition", "other"
+}
+
+
+@contextmanager
+def memory_connection() -> Iterator[sqlite3.Connection]:
+    MEMORY_DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    connection = sqlite3.connect(MEMORY_DB_PATH)
+    connection.row_factory = sqlite3.Row
+    try:
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS family_memories (
+                id TEXT PRIMARY KEY,
+                title TEXT NOT NULL,
+                content TEXT NOT NULL,
+                category TEXT NOT NULL,
+                people_json TEXT NOT NULL DEFAULT '[]',
+                source_excerpt TEXT,
+                language_code TEXT,
+                source_upload_id TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """
+        )
+        yield connection
+        connection.commit()
+    finally:
+        connection.close()
+
+
+class MemoryCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+    content: str = Field(min_length=1, max_length=4000)
+    category: str = Field(default="family_update", max_length=32)
+    people: list[str] = Field(default_factory=list, max_length=12)
+    source_excerpt: str | None = Field(default=None, max_length=1000)
+    language_code: str | None = Field(default=None, max_length=10)
+    source_upload_id: str | None = Field(default=None, max_length=64)
+
+
+class MemoryUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=120)
+    content: str | None = Field(default=None, min_length=1, max_length=4000)
+    category: str | None = Field(default=None, max_length=32)
+    people: list[str] | None = Field(default=None, max_length=12)
+    source_excerpt: str | None = Field(default=None, max_length=1000)
+
+
+def serialize_memory(row: sqlite3.Row) -> dict:
+    item = dict(row)
+    item["people"] = json.loads(item.pop("people_json"))
+    return item
+
+
+@app.post("/api/memories", status_code=201)
+async def create_memory(payload: MemoryCreate) -> dict:
+    """Save a reviewed family memory to the local development vault."""
+    if payload.category not in MEMORY_CATEGORIES:
+        raise HTTPException(status_code=422, detail="Choose a supported memory category.")
+    now = datetime.now(timezone.utc).isoformat()
+    memory_id = str(uuid4())
+    with memory_connection() as connection:
+        connection.execute(
+            """
+            INSERT INTO family_memories
+            (id, title, content, category, people_json, source_excerpt,
+             language_code, source_upload_id, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                memory_id, payload.title.strip(), payload.content.strip(),
+                payload.category, json.dumps(payload.people), payload.source_excerpt,
+                payload.language_code, payload.source_upload_id, now, now,
+            ),
+        )
+        row = connection.execute(
+            "SELECT * FROM family_memories WHERE id = ?", (memory_id,)
+        ).fetchone()
+    return serialize_memory(row)
+
+
+@app.get("/api/memories")
+async def list_memories(q: str | None = None, category: str | None = None) -> dict:
+    """Search the local memory vault by title, content, people, or category."""
+    if category and category not in MEMORY_CATEGORIES:
+        raise HTTPException(status_code=422, detail="Unsupported memory category.")
+    sql = "SELECT * FROM family_memories WHERE 1 = 1"
+    params: list[str] = []
+    if category:
+        sql += " AND category = ?"
+        params.append(category)
+    if q and q.strip():
+        term = f"%{q.strip()}%"
+        sql += " AND (title LIKE ? OR content LIKE ? OR people_json LIKE ? OR source_excerpt LIKE ?)"
+        params.extend([term, term, term, term])
+    sql += " ORDER BY created_at DESC LIMIT 100"
+    with memory_connection() as connection:
+        rows = connection.execute(sql, params).fetchall()
+    return {"items": [serialize_memory(row) for row in rows]}
+
+
+@app.patch("/api/memories/{memory_id}")
+async def update_memory(memory_id: str, payload: MemoryUpdate) -> dict:
+    """Edit a saved memory."""
+    changes = payload.model_dump(exclude_unset=True)
+    if not changes:
+        raise HTTPException(status_code=400, detail="No changes were provided.")
+    if "category" in changes and changes["category"] not in MEMORY_CATEGORIES:
+        raise HTTPException(status_code=422, detail="Choose a supported memory category.")
+    if "people" in changes:
+        changes["people_json"] = json.dumps(changes.pop("people"))
+    if "title" in changes and changes["title"] is not None:
+        changes["title"] = changes["title"].strip()
+    if "content" in changes and changes["content"] is not None:
+        changes["content"] = changes["content"].strip()
+    changes["updated_at"] = datetime.now(timezone.utc).isoformat()
+    assignments = ", ".join(f"{column} = ?" for column in changes)
+    values = list(changes.values()) + [memory_id]
+    with memory_connection() as connection:
+        cursor = connection.execute(
+            f"UPDATE family_memories SET {assignments} WHERE id = ?", values
+        )
+        if cursor.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Memory not found.")
+        row = connection.execute(
+            "SELECT * FROM family_memories WHERE id = ?", (memory_id,)
+        ).fetchone()
+    return serialize_memory(row)
+
+
+@app.delete("/api/memories/{memory_id}", status_code=204)
+async def delete_memory(memory_id: str) -> None:
+    """Permanently delete one saved memory from the local vault."""
+    with memory_connection() as connection:
+        cursor = connection.execute(
+            "DELETE FROM family_memories WHERE id = ?", (memory_id,)
+        )
+        if cursor.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Memory not found.")
